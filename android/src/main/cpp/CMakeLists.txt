@@ -1,7 +1,7 @@
 # cpp_log — Android NDK build (invoked by android/build.gradle externalNativeBuild).
 #
 # Compiles the shared native core from ../../../../src plus the JNI shim into
-# libcpp_log.so. NOT verified on Android — structural build glue only.
+# libcpp_log.so.
 cmake_minimum_required(VERSION 3.10)
 
 project(cpp_log LANGUAGES CXX C)
@@ -22,6 +22,13 @@ set_target_properties(cpp_log PROPERTIES
   CXX_STANDARD 17
   CXX_STANDARD_REQUIRED ON
 )
+
+# NDK r27 and earlier can default to 4 KiB LOAD segments. Keep the flags
+# local to this shared library and compatible with the CMake 3.10 minimum.
+if(ANDROID_ABI STREQUAL "arm64-v8a" OR ANDROID_ABI STREQUAL "x86_64")
+  set_property(TARGET cpp_log APPEND_STRING PROPERTY LINK_FLAGS
+    " -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384")
+endif()
 
 # The JNI shim (cpp_log_jni.cc) and the core both include headers from ../src.
 target_include_directories(cpp_log
